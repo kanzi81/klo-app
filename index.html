@@ -108,7 +108,8 @@ h2{font-size:14px;font-weight:600;color:var(--muted);margin:26px 4px 10px;displa
 .row{display:flex;flex-wrap:wrap;gap:8px}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #map{height:calc(100vh - 220px);min-height:340px;border-radius:var(--r);border:1px solid var(--line);overflow:hidden;background:#0f1520}
-.leaflet-container{font:inherit}
+.leaflet-container{font:inherit;background:#0f1520}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.85) saturate(.6)}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card2);color:var(--ink)}
 .maphint{color:var(--muted);font-size:13px;margin:10px 4px 0}
 /* Navigation */
@@ -409,8 +410,8 @@ function renderMap(){
   if(!window.L){ $('map').textContent = 'Die Karte braucht beim ersten Mal Internet.'; return; }
   if(!map){
     map = L.map('map', {zoomControl:true, attributionControl:true});
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {maxZoom:19, subdomains:'abcd',
-      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'}).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19,
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
     mapLayer = L.layerGroup().addTo(map);
     map.setView([46.62, 14.31], 9);
   }
@@ -545,7 +546,7 @@ async function fetchPhoto(e){
 function pill(state, text){ const p=$('pill'); p.className='pill '+state; $('pillT').textContent=text; }
 function scheduleSync(){ clearTimeout(syncTimer); syncTimer = setTimeout(sync, 1500); }
 async function sync(){
-  if(!sb || !user){ pill('', 'Nur lokal'); return; }
+  if(!sb || !user){ pill('', sb ? 'Sync einrichten' : 'Nur lokal'); return; }
   if(!navigator.onLine){ pill('off', 'Offline'); return; }
   if(syncing){ syncAgain=true; return; }
   syncing=true; pill('busy', 'Synchronisiere …');
@@ -728,7 +729,7 @@ $('restore').addEventListener('change', async ev => {
     sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:false, flowType:'implicit'}});
     await handleLinkReturn();
     const {data} = await sb.auth.getSession(); user = data.session?.user || null;
-    sb.auth.onAuthStateChange((_ev, s) => { const was = user?.id; user = s?.user || null; if(user && user.id!==was) sync(); if(!user) pill('', 'Nur lokal'); });
+    sb.auth.onAuthStateChange((_ev, s) => { const was = user?.id; user = s?.user || null; if(user && user.id!==was) sync(); if(!user) pill('', 'Sync einrichten'); });
     if(user) sync(); else { pill('', 'Sync einrichten'); if(!xferShown && !(await getMeta('askedLogin'))){ await setMeta('askedLogin', true); openAccount(); } }
   }
 })();
