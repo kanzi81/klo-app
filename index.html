@@ -3,381 +3,734 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1d4e89">
+<meta name="theme-color" content="#0c1016">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Klo-Log">
 <title>Klo-Logbuch</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <style>
+/* VOICE: augenzwinkernd, aber edel – wie eine Fitness-App fürs stille Örtchen
+   IDEA: dunkle Fliesenwand, auf der die Einträge leuchten
+   PICTURE: großer leuchtender Thron-Knopf, Sterne in Gold
+   COLOUR: Nachtschwarz, Türkis-Glow, Gold für Sterne, Koralle für Warnungen
+   TYPE/LAYOUT: Outfit, große Zahlen, eine Spalte, Navigation unten */
 :root{
-  --bg:#f4f6f9; --card:#ffffff; --ink:#132235; --muted:#5d6b7c; --line:#dde3ea;
-  --brand:#1d4e89; --brand-ink:#ffffff; --accent:#e8743b; --danger:#c0392b;
+  color-scheme:dark;
+  --bg:#0c1016; --tile:#121821; --card:#161d28; --card2:#1c2533; --line:#243042;
+  --ink:#eef3f8; --muted:#8b99ab; --glow:#38e1c6; --glow2:#3a8dff; --gold:#ffc94d; --coral:#ff6b6b;
+  --r:18px;
 }
-@media (prefers-color-scheme: dark){
-  :root{ --bg:#0d1621; --card:#16212e; --ink:#e8eef5; --muted:#93a3b5; --line:#263445;
-         --brand:#2f6db3; --accent:#f08a52; --danger:#e3685a; }
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{
+  background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;
+  background-image:
+    linear-gradient(var(--line) 1px,transparent 1px),
+    linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:44px 44px;background-attachment:fixed;
 }
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  padding-bottom:calc(24px + env(safe-area-inset-bottom));overflow-x:clip}
-header{background:var(--brand);color:var(--brand-ink);padding:calc(18px + env(safe-area-inset-top)) 18px 70px}
-header h1{margin:0;font-size:22px;font-weight:650;letter-spacing:.2px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
-.stat{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 12px}
-.stat b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
-.stat span{font-size:13px;opacity:.85}
-main{max-width:640px;margin:-52px auto 0;padding:0 14px}
-.go{display:block;width:100%;border:0;border-radius:18px;background:var(--card);color:var(--ink);
-  padding:22px 18px;box-shadow:0 6px 24px rgba(10,30,60,.14);font:inherit;text-align:left;cursor:pointer}
-.go .big{display:flex;align-items:center;gap:14px;font-size:21px;font-weight:650}
-.go .dot{flex:none;width:54px;height:54px;border-radius:50%;background:var(--accent);display:grid;place-items:center}
-.go small{display:block;color:var(--muted);font-size:14px;margin-top:6px;margin-left:68px}
-.go:active{transform:scale(.99)}
-h2{font-size:15px;color:var(--muted);font-weight:600;margin:26px 4px 8px}
-.list{background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
-.item{display:flex;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer;width:100%;
-  background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;font:inherit;text-align:left}
-.item:first-child{border-top:0}
-.time{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;width:58px}
-.meta{flex:1;font-size:14px;color:var(--muted);overflow:hidden}
-.meta .note{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.thumb{flex:none;width:46px;height:46px;border-radius:8px;object-fit:cover;background:var(--line)}
-.empty{padding:30px 18px;text-align:center;color:var(--muted)}
-.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
-.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 14px;
-  font:inherit;font-size:15px;cursor:pointer;min-height:44px}
-.btn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
-.btn.danger{color:var(--danger)}
-.btn:focus-visible,.go:focus-visible,.item:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.hint{font-size:13px;color:var(--muted);margin:14px 4px 0}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(120% 70% at 50% -10%,rgba(56,225,198,.16),transparent 60%),linear-gradient(180deg,rgba(12,16,22,.55),var(--bg) 70%);pointer-events:none;z-index:-1}
+button{font:inherit;color:inherit}
+.wrap{max-width:620px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-weight:800;font-size:20px;letter-spacing:.2px}
+.brand span{color:var(--glow)}
+.pill{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:rgba(22,29,40,.8);border-radius:999px;padding:7px 12px;font-size:13px;color:var(--muted);cursor:pointer;min-height:36px}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--muted);display:block}
+.pill.ok i{background:var(--glow);box-shadow:0 0 10px var(--glow)}
+.pill.busy i{background:var(--gold);animation:blink 1s infinite}
+.pill.off i{background:var(--coral)}
+@keyframes blink{50%{opacity:.3}}
+.view{display:none}.view.on{display:block}
+/* Hero */
+.hero{text-align:center;padding:26px 0 8px}
+.greet{color:var(--muted);font-size:15px}
+.count{font-size:84px;font-weight:800;line-height:1;margin:6px 0 2px;background:linear-gradient(180deg,#fff,#9fb3c8);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+.countl{color:var(--muted);font-size:15px}
+.throne{position:relative;display:grid;place-items:center;margin:26px auto 6px;width:184px;height:184px;border-radius:50%;border:0;cursor:pointer;
+  background:radial-gradient(circle at 35% 30%,#5ff5dc,var(--glow) 35%,var(--glow2) 100%);
+  box-shadow:0 0 0 10px rgba(56,225,198,.08),0 0 0 22px rgba(56,225,198,.04),0 18px 60px rgba(56,225,198,.35);color:#062a26;transition:transform .15s}
+.throne:active{transform:scale(.96)}
+.throne b{display:block;font-size:19px;font-weight:800;line-height:1.15;margin-top:6px}
+.throne small{display:block;font-size:13px;opacity:.8}
+.throne::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(56,225,198,.5);animation:pulse 2.6s ease-out infinite}
+@keyframes pulse{from{transform:scale(1);opacity:.8}to{transform:scale(1.25);opacity:0}}
+@media (prefers-reduced-motion:reduce){.throne::after,.pill.busy i{animation:none}}
+.quip{text-align:center;color:var(--muted);font-size:14px;min-height:21px;margin-top:10px}
+/* Liste */
+h2{font-size:14px;font-weight:600;color:var(--muted);margin:26px 4px 10px;display:flex;justify-content:space-between}
+.list{display:grid;gap:8px}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:11px 12px;cursor:pointer}
+.item:active{background:var(--card2)}
+.time{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meta{flex:1;font-size:13px;color:var(--muted);overflow:hidden}
+.meta .n{color:var(--ink);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{color:var(--gold);letter-spacing:1px;font-size:14px;white-space:nowrap}
+.st .o{color:#3a4659}
+.thumb{flex:none;width:48px;height:48px;border-radius:10px;object-fit:cover;background:var(--card2)}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:26px;text-align:center;color:var(--muted)}
+.more{display:block;margin:12px auto 0}
+/* Karten & Buttons */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi b{display:block;font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--muted)}
+.kpi b.gold{color:var(--gold)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:150px;margin-top:10px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
+.bar i{display:block;width:100%;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,var(--glow),var(--glow2));min-height:3px}
+.bar.today i{box-shadow:0 0 14px rgba(56,225,198,.6)}
+.bar em{font-style:normal;font-size:12px;color:var(--muted)}
+.bar u{text-decoration:none;font-size:12px;font-weight:600}
+.hours{display:flex;align-items:flex-end;gap:2px;height:80px;margin-top:10px}
+.hours i{flex:1;background:var(--card2);border-radius:3px 3px 0 0;min-height:2px}
+.hours i.h{background:var(--glow)}
+.hl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+.dist{display:grid;gap:6px;margin-top:10px}
+.drow{display:grid;grid-template-columns:72px minmax(0,1fr) 34px;gap:8px;align-items:center;font-size:13px}
+.drow .t{height:10px;background:var(--card2);border-radius:6px;overflow:hidden}
+.drow .t i{display:block;height:100%;background:var(--gold);border-radius:6px}
+.drow .c{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.sec{margin-top:12px}
+.sec h3{margin:0;font-size:16px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:11px 14px;cursor:pointer;min-height:44px;font-size:15px}
+.btn.p{background:linear-gradient(135deg,var(--glow),var(--glow2));border:0;color:#04221f;font-weight:600}
+.btn.d{color:var(--coral)}
+.btn:disabled{opacity:.5}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#map{height:calc(100vh - 220px);min-height:340px;border-radius:var(--r);border:1px solid var(--line);overflow:hidden;background:#0f1520}
+.leaflet-container{font:inherit}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card2);color:var(--ink)}
+.maphint{color:var(--muted);font-size:13px;margin:10px 4px 0}
+/* Navigation */
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:4px;padding:6px;border-radius:999px;
+  background:rgba(22,29,40,.92);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:5;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+nav button{border:0;background:none;border-radius:999px;padding:10px 18px;color:var(--muted);cursor:pointer;font-size:15px;min-height:44px}
+nav button.on{background:var(--card2);color:var(--ink)}
 /* Sheet */
-.backdrop{position:fixed;inset:0;background:rgba(5,15,30,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
-.backdrop.open{display:flex}
-.sheet{background:var(--card);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));
-  max-height:92vh;overflow:auto;animation:up .18s ease-out}
-@keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+.bd{position:fixed;inset:0;background:rgba(3,6,10,.6);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.bd.open{display:flex}
+.sheet{background:var(--card);border:1px solid var(--line);border-bottom:0;width:100%;max-width:620px;border-radius:24px 24px 0 0;
+  padding:20px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}}
-.sheet h3{margin:0 0 2px;font-size:20px}
-.row{margin-top:14px}
-.label{font-size:13px;color:var(--muted);margin-bottom:4px}
-.loc{font-variant-numeric:tabular-nums}
-.loc a{color:var(--brand)}
-textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);
-  background:var(--bg);color:var(--ink);min-height:70px;resize:vertical}
-.photo{width:100%;max-height:300px;object-fit:contain;border-radius:12px;background:var(--bg);display:block}
-.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.actions .grow{flex:1}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#132235;color:#fff;
-  padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
-.toast.show{opacity:1}
+.sheet h3{margin:0;font-size:22px}
+.lbl{font-size:13px;color:var(--muted);margin:16px 0 6px}
+.stars{display:flex;gap:4px}
+.stars button{border:0;background:none;font-size:40px;line-height:1;padding:2px 4px;color:#33405a;cursor:pointer;min-width:48px;min-height:48px;transition:transform .1s}
+.stars button.on{color:var(--gold);text-shadow:0 0 16px rgba(255,201,77,.5)}
+.stars button:active{transform:scale(1.2)}
+.rtxt{font-size:14px;color:var(--gold);min-height:21px;margin-top:2px}
+.loc a{color:var(--glow)}
+.photo{width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:var(--bg);display:block;margin-bottom:8px}
+textarea,input[type=email],input[type=text]{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.acts .g{flex:1}
 input[type=file]{display:none}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);color:var(--ink);
+  padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+.err{color:var(--coral);font-size:14px;min-height:21px;margin-top:8px}
 </style>
 </head>
 <body>
-<header>
-  <h1>Klo-Logbuch</h1>
-  <div class="stats">
-    <div class="stat"><b id="sToday">0</b><span>heute</span></div>
-    <div class="stat"><b id="sWeek">0</b><span>diese Woche</span></div>
-    <div class="stat"><b id="sAvg">0</b><span>Ø pro Tag</span></div>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">Klo<span>·</span>Logbuch</div>
+    <button class="pill" id="pill" type="button"><i></i><span id="pillT">Nur lokal</span></button>
   </div>
-</header>
 
-<main>
-  <button class="go" id="go">
-    <span class="big"><span class="dot" aria-hidden="true">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-    </span>Klo-Gang eintragen</span>
-    <small>Zeit wird sofort gespeichert, Standort kommt automatisch dazu</small>
-  </button>
-
-  <div id="days"></div>
-
-  <div class="tools">
-    <button class="btn" id="csv">Als CSV exportieren</button>
-    <button class="btn" id="backup">Sicherung (mit Fotos)</button>
-    <button class="btn" id="restoreBtn">Sicherung einspielen</button>
-    <input type="file" id="restore" accept="application/json,.json">
-  </div>
-  <p class="hint">Alle Daten bleiben nur auf diesem Handy gespeichert. Mach ab und zu eine Sicherung.</p>
-</main>
-
-<div class="backdrop" id="bd">
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
-    <h3 id="shTitle">Eintrag</h3>
-    <div class="label" id="shTime"></div>
-
-    <div class="row">
-      <div class="label">Standort</div>
-      <div class="loc" id="shLoc"></div>
+  <!-- Logbuch -->
+  <section class="view on" id="v-log">
+    <div class="hero">
+      <div class="greet" id="greet">Servus!</div>
+      <div class="count" id="cToday">0</div>
+      <div class="countl" id="cTodayL">Sitzungen heute</div>
+      <button class="throne" id="go" type="button" aria-label="Klo-Gang eintragen">
+        <span>
+          <svg width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="#062a26" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6h12v14"/><path d="M8 20h32c0 9-6 15-14 15h-4c-8 0-14-6-14-15z"/><path d="M18 35l-2 8h16l-2-8"/></svg>
+          <b>Ab auf den Thron</b><small>Eintrag starten</small>
+        </span>
+      </button>
+      <div class="quip" id="quip"></div>
     </div>
+    <div id="days"></div>
+    <button class="btn more" id="more" type="button" hidden>Ältere anzeigen</button>
+  </section>
 
-    <div class="row">
-      <div class="label">Foto (optional)</div>
-      <img class="photo" id="shPhoto" alt="Foto zum Eintrag" hidden>
-      <div class="actions" style="margin-top:8px">
-        <button class="btn" id="takePhoto">Foto aufnehmen</button>
-        <button class="btn" id="pickPhoto">Aus Galerie</button>
-        <button class="btn danger" id="rmPhoto" hidden>Foto entfernen</button>
+  <!-- Statistik -->
+  <section class="view" id="v-stats">
+    <h2>Überblick</h2>
+    <div class="card grid3">
+      <div class="kpi"><b id="kWeek">0</b><span>diese Woche</span></div>
+      <div class="kpi"><b id="kAvg">0</b><span>Ø pro Tag</span></div>
+      <div class="kpi"><b id="kRate" class="gold">–</b><span>Ø Sterne</span></div>
+    </div>
+    <div class="card sec">
+      <h3>Letzte 7 Tage</h3>
+      <div class="bars" id="bars"></div>
+    </div>
+    <div class="card sec">
+      <h3>Wann es dich ruft</h3>
+      <div class="hours" id="hours"></div>
+      <div class="hl"><span>0 Uhr</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+    </div>
+    <div class="card sec">
+      <h3>Klo-Qualität</h3>
+      <div class="dist" id="dist"></div>
+    </div>
+    <div class="card sec">
+      <h3>Daten</h3>
+      <p class="note" style="margin-top:6px">Insgesamt <b id="kAll">0</b> Einträge, davon <b id="kPhotos">0</b> mit Foto.</p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="csv" type="button">CSV exportieren</button>
+        <button class="btn" id="backup" type="button">Sicherung (mit Fotos)</button>
+        <button class="btn" id="restoreBtn" type="button">Sicherung einspielen</button>
+        <input type="file" id="restore" accept="application/json,.json">
       </div>
-      <input type="file" id="cam" accept="image/*" capture="environment">
-      <input type="file" id="gal" accept="image/*">
     </div>
+  </section>
 
+  <!-- Karte -->
+  <section class="view" id="v-map">
+    <h2>Deine Klo-Karte</h2>
+    <div id="map"></div>
+    <p class="maphint">Farbe nach Sternen: rot = Notfall, gold = Thron. Tipp auf einen Punkt für Details.</p>
+  </section>
+</div>
+
+<nav>
+  <button class="on" data-v="log" type="button">Logbuch</button>
+  <button data-v="stats" type="button">Statistik</button>
+  <button data-v="map" type="button">Karte</button>
+</nav>
+
+<!-- Eintrag -->
+<div class="bd" id="bd">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+    <h3 id="shT">Eintrag</h3>
+    <div class="note" id="shD" style="margin-top:2px"></div>
+    <div class="lbl">Wie war das Klo?</div>
+    <div class="stars" id="stars"></div>
+    <div class="rtxt" id="rtxt"></div>
+    <div class="lbl">Standort</div>
+    <div class="loc" id="shL"></div>
+    <div class="lbl">Foto (optional)</div>
+    <img class="photo" id="shP" alt="Foto zum Eintrag" hidden>
     <div class="row">
-      <div class="label">Notiz (optional)</div>
-      <textarea id="shNote" placeholder="z. B. Raststätte, Büro, …"></textarea>
+      <button class="btn" id="takePhoto" type="button">Foto aufnehmen</button>
+      <button class="btn" id="pickPhoto" type="button">Aus Galerie</button>
+      <button class="btn d" id="rmPhoto" type="button" hidden>Foto entfernen</button>
     </div>
+    <input type="file" id="cam" accept="image/*" capture="environment">
+    <input type="file" id="gal" accept="image/*">
+    <div class="lbl">Notiz (optional)</div>
+    <textarea id="shN" placeholder="z. B. Raststätte Völkermarkt, Büro, …"></textarea>
+    <div class="acts">
+      <button class="btn d" id="del" type="button">Löschen</button>
+      <button class="btn" id="reloc" type="button">Standort neu</button>
+      <button class="btn p g" id="done" type="button">Fertig</button>
+    </div>
+  </div>
+</div>
 
-    <div class="actions">
-      <button class="btn danger" id="del">Löschen</button>
-      <button class="btn" id="relocate">Standort neu</button>
-      <button class="btn primary grow" id="done">Fertig</button>
+<!-- Konto -->
+<div class="bd" id="bdA">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="aT">
+    <h3 id="aT">Synchronisieren</h3>
+    <div id="aOut">
+      <p class="note">Melde dich mit deiner E-Mail-Adresse an. Dann sind deine Einträge auf allen Geräten gleich. Jede Person hat ihr eigenes Logbuch – niemand sonst sieht deine Daten.</p>
+      <div class="lbl">E-Mail-Adresse</div>
+      <input type="email" id="aMail" autocomplete="email" inputmode="email" placeholder="name@beispiel.at">
+      <div class="err" id="aErr"></div>
+      <div class="acts">
+        <button class="btn" id="aClose" type="button">Später</button>
+        <button class="btn p g" id="aGo" type="button">Anmelde-Link senden</button>
+      </div>
+      <details class="note" style="margin-top:18px">
+        <summary>iPhone/iPad: Übertragungscode einfügen</summary>
+        <p>Am iPhone öffnet sich der Link in Safari. Dort wird dir ein Übertragungscode angezeigt – kopiere ihn und füge ihn hier ein.</p>
+        <input type="text" id="aXfer" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Code einfügen">
+        <div class="acts"><button class="btn p g" id="aXferGo" type="button">Mit Code anmelden</button></div>
+      </details>
+    </div>
+    <div id="aIn" hidden>
+      <p class="note">Angemeldet als <b id="aWho"></b>.</p>
+      <p class="note" id="aLast"></p>
+      <div class="acts">
+        <button class="btn d" id="aOutBtn" type="button">Abmelden</button>
+        <button class="btn" id="aSync" type="button">Jetzt synchronisieren</button>
+        <button class="btn p g" id="aClose2" type="button">Schließen</button>
+      </div>
     </div>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 {
-const $ = id => document.getElementById(id);
-const DB_NAME = 'kloapp', STORE = 'eintraege';
-let db, entries = [], current = null, delArmed = false;
+/* ===== Konfiguration ===== */
+const SB_URL = 'https://mbeyttdvrhwllsisdidl.supabase.co';
+const SB_KEY = 'sb_publishable_6J6-CcZqTGcWOEsPxQ1sOw_Rjk8Pyv9';
 
-/* ---------- IndexedDB ---------- */
+const $ = id => document.getElementById(id);
+const RT = ['', 'Notfall-Klo', 'Geht grad so', 'Solide', 'Sehr fein', 'Ein Thron!'];
+const RC = ['#6b7a90', '#ff6b6b', '#ff9f5a', '#c9d36a', '#38e1c6', '#ffc94d'];
+const QUIPS = ['Gut gesessen ist halb gewonnen.', 'Statistik lügt nicht.', 'Jeder Gang zählt.', 'Hydriert bleiben!', 'Das Logbuch freut sich.', 'Thron-Inspektor im Einsatz.'];
+let db, entries = [], current = null, delArmed = false, sb = null, user = null, syncing = false, syncAgain = false, syncTimer = null, shown = 40, map = null, mapLayer = null;
+
+/* ===== IndexedDB ===== */
 function openDb(){
   return new Promise((res, rej) => {
-    const r = indexedDB.open(DB_NAME, 1);
-    r.onupgradeneeded = () => r.result.createObjectStore(STORE, {keyPath:'id'});
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
+    const r = indexedDB.open('klolog', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('entries', {keyPath:'id'}); r.result.createObjectStore('meta', {keyPath:'k'}); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });
 }
-function store(mode){ return db.transaction(STORE, mode).objectStore(STORE); }
-function req(r){ return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
-const getAll = () => req(store('readonly').getAll());
-const put = e => req(store('readwrite').put(e));
-const remove = id => req(store('readwrite').delete(id));
+const P = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const st = (s, m) => db.transaction(s, m).objectStore(s);
+const put = e => P(st('entries','readwrite').put(e));
+const delLocal = id => P(st('entries','readwrite').delete(id));
+const getMeta = async k => (await P(st('meta','readonly').get(k)))?.v;
+const setMeta = (k, v) => P(st('meta','readwrite').put({k, v}));
+const uuid = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); });
 
-/* ---------- Hilfen ---------- */
-const fmtTime = d => d.toLocaleTimeString('de-AT', {hour:'2-digit', minute:'2-digit'});
-const fmtDay = d => d.toLocaleDateString('de-AT', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
-const dayKey = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),2600); }
+/* Übernahme der Einträge aus Version 1 */
+async function migrateV1(){
+  if(await getMeta('v1done')) return;
+  try{
+    if(indexedDB.databases){ const l = await indexedDB.databases(); if(!l.some(d => d.name==='kloapp')){ await setMeta('v1done', true); return; } }
+    const old = await new Promise((res, rej) => { const r = indexedDB.open('kloapp', 1); r.onupgradeneeded = () => r.result.createObjectStore('eintraege', {keyPath:'id'}); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const rows = await P(old.transaction('eintraege','readonly').objectStore('eintraege').getAll());
+    for(const o of rows){
+      await put({id:uuid(), ts:o.ts, lat:o.lat??null, lon:o.lon??null, acc:o.acc??null, rating:null, note:o.note||'', photo:o.photo||null,
+        photo_path:null, photoDirty:!!o.photo, deleted:false, updated_at:new Date().toISOString(), dirty:true, locState:o.lat!=null?'ok':'none'});
+    }
+    old.close();
+    if(rows.length) toast(rows.length+' alte Einträge übernommen.');
+  }catch(_){}
+  await setMeta('v1done', true);
+}
+
+/* ===== Hilfen ===== */
+const fT = d => d.toLocaleTimeString('de-AT', {hour:'2-digit', minute:'2-digit'});
+const fD = d => d.toLocaleDateString('de-AT', {weekday:'long', day:'numeric', month:'long'});
+const dk = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const live = () => entries.filter(e => !e.deleted);
+const starsTxt = r => { const s = document.createElement('span'); s.className='st'; if(!r){ s.textContent=''; return s; } s.textContent='★'.repeat(r); const o=document.createElement('span'); o.className='o'; o.textContent='★'.repeat(5-r); s.append(o); return s; };
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'), 2800); }
 const urls = new Map();
-function photoUrl(e){
-  if(!e.photo) return null;
-  if(!urls.has(e.id)) urls.set(e.id, URL.createObjectURL(e.photo));
-  return urls.get(e.id);
-}
+function pUrl(e){ if(!e.photo) return null; if(!urls.has(e.id)) urls.set(e.id, URL.createObjectURL(e.photo)); return urls.get(e.id); }
 function dropUrl(id){ if(urls.has(id)){ URL.revokeObjectURL(urls.get(id)); urls.delete(id); } }
+async function touch(e){ e.updated_at = new Date().toISOString(); e.dirty = true; await put(e); scheduleSync(); }
 
-/* ---------- Statistik ---------- */
-function renderStats(){
-  const now = new Date();
-  const today = dayKey(now);
-  const monday = new Date(now); monday.setHours(0,0,0,0); monday.setDate(monday.getDate() - ((monday.getDay()+6)%7));
-  const weekAgo = new Date(now); weekAgo.setHours(0,0,0,0); weekAgo.setDate(weekAgo.getDate()-6);
-  let t=0, w=0, s=0;
-  for(const e of entries){
-    const d = new Date(e.ts);
-    if(dayKey(d)===today) t++;
-    if(d>=monday) w++;
-    if(d>=weekAgo) s++;
-  }
-  $('sToday').textContent = t;
-  $('sWeek').textContent = w;
-  $('sAvg').textContent = (s/7).toLocaleString('de-AT',{maximumFractionDigits:1});
-}
-
-/* ---------- Liste ---------- */
-function render(){
-  entries.sort((a,b) => b.ts.localeCompare(a.ts));
-  renderStats();
-  const box = $('days');
-  box.replaceChildren();
-  if(!entries.length){
-    const h=document.createElement('h2'); h.textContent='Einträge'; box.append(h);
-    const l=document.createElement('div'); l.className='list';
-    const p=document.createElement('div'); p.className='empty'; p.textContent='Noch keine Einträge. Tipp oben auf „Klo-Gang eintragen“.';
-    l.append(p); box.append(l); return;
-  }
-  let lastKey=null, list=null;
-  for(const e of entries){
-    const d = new Date(e.ts), k = dayKey(d);
-    if(k!==lastKey){
-      lastKey=k;
-      const n = entries.filter(x => dayKey(new Date(x.ts))===k).length;
-      const h=document.createElement('h2'); h.textContent = fmtDay(d)+' · '+n+'×'; box.append(h);
+/* ===== Logbuch ===== */
+function renderLog(){
+  const L = live().sort((a,b) => b.ts.localeCompare(a.ts));
+  const today = dk(new Date());
+  const n = L.filter(e => dk(new Date(e.ts))===today).length;
+  $('cToday').textContent = n;
+  $('cTodayL').textContent = n===1 ? 'Sitzung heute' : 'Sitzungen heute';
+  const h = new Date().getHours();
+  $('greet').textContent = h<5 ? 'Nachtschicht?' : h<11 ? 'Guten Morgen!' : h<14 ? 'Mahlzeit!' : h<18 ? 'Servus!' : 'Guten Abend!';
+  const box = $('days'); box.replaceChildren();
+  if(!L.length){ const p=document.createElement('div'); p.className='empty'; p.textContent='Noch keine Einträge. Der Thron wartet.'; box.append(p); $('more').hidden=true; return; }
+  let last=null, list=null;
+  for(const e of L.slice(0, shown)){
+    const d = new Date(e.ts), k = dk(d);
+    if(k!==last){
+      last=k;
+      const h2=document.createElement('h2'); const a=document.createElement('span'), b=document.createElement('span');
+      a.textContent = k===today ? 'Heute' : fD(d); b.textContent = L.filter(x => dk(new Date(x.ts))===k).length+'×';
+      h2.append(a,b); box.append(h2);
       list=document.createElement('div'); list.className='list'; box.append(list);
     }
-    const it=document.createElement('button'); it.className='item'; it.type='button';
-    const tm=document.createElement('div'); tm.className='time'; tm.textContent=fmtTime(d);
-    const meta=document.createElement('div'); meta.className='meta';
-    const l1=document.createElement('div');
-    l1.textContent = e.lat!=null ? e.lat.toFixed(5)+', '+e.lon.toFixed(5)+' (±'+Math.round(e.acc)+' m)'
-                   : (e.locState==='pending' ? 'Standort wird ermittelt …' : 'kein Standort');
-    meta.append(l1);
-    if(e.note){ const l2=document.createElement('div'); l2.className='note'; l2.textContent=e.note; meta.append(l2); }
-    it.append(tm, meta);
-    const u = photoUrl(e);
-    if(u){ const img=document.createElement('img'); img.className='thumb'; img.src=u; img.alt=''; it.append(img); }
+    const it=document.createElement('button'); it.type='button'; it.className='item';
+    const tm=document.createElement('div'); tm.className='time'; tm.textContent=fT(d);
+    const m=document.createElement('div'); m.className='meta';
+    const l1=document.createElement('div'); l1.append(starsTxt(e.rating));
+    if(!e.rating){ l1.textContent='noch nicht bewertet'; }
+    m.append(l1);
+    const l2=document.createElement('div'); l2.className = e.note ? 'n' : '';
+    l2.textContent = e.note || (e.lat!=null ? e.lat.toFixed(4)+', '+e.lon.toFixed(4) : e.locState==='pending' ? 'Standort wird ermittelt …' : 'kein Standort');
+    m.append(l2);
+    it.append(tm, m);
+    const u = pUrl(e);
+    if(u){ const im=document.createElement('img'); im.className='thumb'; im.src=u; im.alt=''; it.append(im); }
+    else if(e.photo_path){ const ph=document.createElement('div'); ph.className='thumb'; it.append(ph); }
     it.addEventListener('click', () => openSheet(e.id));
     list.append(it);
   }
+  $('more').hidden = L.length <= shown;
+}
+$('more').addEventListener('click', () => { shown += 60; renderLog(); });
+
+/* ===== Statistik ===== */
+function renderStats(){
+  const L = live(), now = new Date();
+  const mon = new Date(now); mon.setHours(0,0,0,0); mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
+  const d30 = new Date(now); d30.setHours(0,0,0,0); d30.setDate(d30.getDate()-29);
+  const first = L.length ? new Date(L.reduce((a,e) => e.ts<a?e.ts:a, L[0].ts)) : now;
+  const days = Math.max(1, Math.min(30, Math.ceil((now - Math.max(d30, new Date(first.toDateString())))/864e5)));
+  $('kWeek').textContent = L.filter(e => new Date(e.ts)>=mon).length;
+  $('kAvg').textContent = (L.filter(e => new Date(e.ts)>=d30).length/days).toLocaleString('de-AT',{maximumFractionDigits:1});
+  const R = L.filter(e => e.rating);
+  $('kRate').textContent = R.length ? (R.reduce((s,e)=>s+e.rating,0)/R.length).toLocaleString('de-AT',{maximumFractionDigits:1})+'★' : '–';
+  $('kAll').textContent = L.length; $('kPhotos').textContent = L.filter(e => e.photo || e.photo_path).length;
+  // 7 Tage
+  const bars=[]; for(let i=6;i>=0;i--){ const d=new Date(now); d.setDate(d.getDate()-i); const k=dk(d); bars.push({k, l:d.toLocaleDateString('de-AT',{weekday:'short'}).replace('.',''), n:L.filter(e=>dk(new Date(e.ts))===k).length, t:i===0}); }
+  const mx = Math.max(1, ...bars.map(b=>b.n));
+  $('bars').innerHTML = bars.map(b => `<div class="bar${b.t?' today':''}"><u>${b.n}</u><i style="height:${Math.round(b.n/mx*100)}%"></i><em>${b.l}</em></div>`).join('');
+  // Stunden
+  const H = Array(24).fill(0); L.forEach(e => H[new Date(e.ts).getHours()]++); const hm = Math.max(1, ...H);
+  $('hours').innerHTML = H.map((n,i) => `<i class="${n===hm&&n>0?'h':''}" style="height:${Math.max(3,Math.round(n/hm*100))}%" title="${i} Uhr: ${n}"></i>`).join('');
+  // Verteilung
+  const D = [5,4,3,2,1].map(r => ({r, n:L.filter(e=>e.rating===r).length})); const dm = Math.max(1, ...D.map(x=>x.n));
+  $('dist').innerHTML = D.map(x => `<div class="drow"><span style="color:var(--gold)">${'★'.repeat(x.r)}</span><div class="t"><i style="width:${Math.round(x.n/dm*100)}%"></i></div><span class="c">${x.n}</span></div>`).join('')
+    + `<div class="drow"><span>ohne</span><div class="t"><i style="width:${Math.round(L.filter(e=>!e.rating).length/Math.max(dm,1)*100)}%;background:#3a4659"></i></div><span class="c">${L.filter(e=>!e.rating).length}</span></div>`;
 }
 
-/* ---------- Standort ---------- */
+/* ===== Karte ===== */
+function renderMap(){
+  if(!window.L){ $('map').textContent = 'Die Karte braucht beim ersten Mal Internet.'; return; }
+  if(!map){
+    map = L.map('map', {zoomControl:true, attributionControl:true});
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {maxZoom:19, subdomains:'abcd',
+      attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>'}).addTo(map);
+    mapLayer = L.layerGroup().addTo(map);
+    map.setView([46.62, 14.31], 9);
+  }
+  mapLayer.clearLayers();
+  const pts = live().filter(e => e.lat!=null);
+  for(const e of pts){
+    const c = RC[e.rating||0];
+    const mk = L.circleMarker([e.lat, e.lon], {radius:9, color:c, weight:2, fillColor:c, fillOpacity:.55});
+    const div = document.createElement('div');
+    const t = document.createElement('b'); t.textContent = new Date(e.ts).toLocaleString('de-AT',{dateStyle:'short', timeStyle:'short'});
+    div.append(t, document.createElement('br'), starsTxt(e.rating));
+    if(e.note){ const n=document.createElement('div'); n.textContent=e.note; div.append(n); }
+    const a = document.createElement('a'); a.href='#'; a.textContent='Öffnen'; a.style.color='var(--glow)';
+    a.addEventListener('click', ev => { ev.preventDefault(); openSheet(e.id); });
+    div.append(document.createElement('br'), a);
+    mk.bindPopup(div); mapLayer.addLayer(mk);
+  }
+  setTimeout(() => { map.invalidateSize(); if(pts.length) map.fitBounds(L.latLngBounds(pts.map(e=>[e.lat,e.lon])).pad(.2), {maxZoom:15}); }, 60);
+}
+
+/* ===== Ansichten ===== */
+let view = 'log';
+function render(){ if(view==='log') renderLog(); else if(view==='stats') renderStats(); else renderMap(); }
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  view = b.dataset.v;
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x===b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id==='v-'+view));
+  window.scrollTo(0,0); render();
+}));
+
+/* ===== Standort ===== */
 function locate(id){
   const e = entries.find(x => x.id===id); if(!e) return;
-  if(!('geolocation' in navigator)){ e.locState='none'; put(e); render(); return; }
-  e.locState='pending'; put(e); render(); if(current===id) fillSheet();
+  if(!('geolocation' in navigator)){ e.locState='none'; put(e); return; }
+  e.locState='pending'; put(e); render(); if(current===id) fill();
   navigator.geolocation.getCurrentPosition(async p => {
     const x = entries.find(y => y.id===id); if(!x) return;
     x.lat=p.coords.latitude; x.lon=p.coords.longitude; x.acc=p.coords.accuracy; x.locState='ok';
-    await put(x); render(); if(current===id) fillSheet();
+    await touch(x); render(); if(current===id) fill();
   }, async err => {
     const x = entries.find(y => y.id===id); if(!x) return;
-    x.locState = err.code===1 ? 'denied' : 'failed';
-    await put(x); render(); if(current===id) fillSheet();
+    x.locState = err.code===1 ? 'denied' : 'failed'; await put(x); render(); if(current===id) fill();
     toast(err.code===1 ? 'Standort-Zugriff wurde nicht erlaubt.' : 'Standort konnte nicht ermittelt werden.');
   }, {enableHighAccuracy:true, timeout:20000, maximumAge:0});
 }
 
-/* ---------- Neuer Eintrag ---------- */
+/* ===== Neuer Eintrag ===== */
 $('go').addEventListener('click', async () => {
-  const e = {id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), ts: new Date().toISOString(),
-             lat:null, lon:null, acc:null, note:'', photo:null, locState:'pending'};
-  entries.push(e);
-  await put(e);
-  render();
-  openSheet(e.id);
-  locate(e.id);
+  const now = new Date().toISOString();
+  const e = {id:uuid(), ts:now, lat:null, lon:null, acc:null, rating:null, note:'', photo:null, photo_path:null, photoDirty:false,
+             deleted:false, updated_at:now, dirty:true, locState:'pending'};
+  entries.push(e); await put(e); scheduleSync();
+  $('quip').textContent = QUIPS[Math.floor(Math.random()*QUIPS.length)];
+  openSheet(e.id); locate(e.id);
   if(navigator.vibrate) navigator.vibrate(30);
 });
 
-/* ---------- Detail-Blatt ---------- */
-function fillSheet(){
+/* ===== Eintrag bearbeiten ===== */
+$('stars').innerHTML = [1,2,3,4,5].map(i => `<button type="button" data-r="${i}" aria-label="${i} Sterne">★</button>`).join('');
+$('stars').addEventListener('click', async ev => {
+  const b = ev.target.closest('button'); if(!b) return;
+  const e = entries.find(x => x.id===current); const r = +b.dataset.r;
+  e.rating = e.rating===r ? null : r; await touch(e); fill(); render();
+});
+function fill(){
   const e = entries.find(x => x.id===current); if(!e) return;
   const d = new Date(e.ts);
-  $('shTitle').textContent = 'Eintrag um '+fmtTime(d);
-  $('shTime').textContent = fmtDay(d);
-  const loc = $('shLoc'); loc.replaceChildren();
+  $('shT').textContent = 'Sitzung um '+fT(d); $('shD').textContent = fD(d)+' '+d.getFullYear();
+  [...$('stars').children].forEach(b => b.classList.toggle('on', e.rating && +b.dataset.r<=e.rating));
+  $('rtxt').textContent = e.rating ? RT[e.rating] : 'Tipp auf die Sterne';
+  const l = $('shL'); l.replaceChildren();
   if(e.lat!=null){
-    const a=document.createElement('a');
-    a.href='https://www.openstreetmap.org/?mlat='+e.lat+'&mlon='+e.lon+'#map=18/'+e.lat+'/'+e.lon;
-    a.target='_blank'; a.rel='noopener';
-    a.textContent=e.lat.toFixed(5)+', '+e.lon.toFixed(5);
-    loc.append(a, document.createTextNode(' · Genauigkeit ±'+Math.round(e.acc)+' m'));
-  } else {
-    loc.textContent = {pending:'wird ermittelt …', denied:'nicht erlaubt (Berechtigung in den Browser-Einstellungen prüfen)',
-                       failed:'konnte nicht ermittelt werden', none:'nicht verfügbar'}[e.locState] || 'kein Standort';
-  }
-  const u = photoUrl(e), img = $('shPhoto');
-  if(u){ img.src=u; img.hidden=false; $('rmPhoto').hidden=false; } else { img.removeAttribute('src'); img.hidden=true; $('rmPhoto').hidden=true; }
+    const a=document.createElement('a'); a.href='https://www.openstreetmap.org/?mlat='+e.lat+'&mlon='+e.lon+'#map=18/'+e.lat+'/'+e.lon; a.target='_blank'; a.rel='noopener';
+    a.textContent = e.lat.toFixed(5)+', '+e.lon.toFixed(5); l.append(a, document.createTextNode(' · ±'+Math.round(e.acc||0)+' m'));
+  } else l.textContent = {pending:'wird ermittelt …', denied:'nicht erlaubt – Berechtigung in den Einstellungen prüfen', failed:'konnte nicht ermittelt werden', none:'nicht verfügbar'}[e.locState] || 'kein Standort';
+  const u = pUrl(e), im = $('shP');
+  if(u){ im.src=u; im.hidden=false; } else { im.removeAttribute('src'); im.hidden=true; }
+  $('rmPhoto').hidden = !(e.photo || e.photo_path);
+  if(!u && e.photo_path) fetchPhoto(e).then(() => { if(current===e.id) fill(); });
 }
 function openSheet(id){
   current=id; delArmed=false; $('del').textContent='Löschen';
-  const e = entries.find(x => x.id===id);
-  $('shNote').value = e.note || '';
-  fillSheet();
-  $('bd').classList.add('open');
+  $('shN').value = entries.find(x=>x.id===id).note || '';
+  fill(); $('bd').classList.add('open');
 }
 async function closeSheet(){
   const e = entries.find(x => x.id===current);
-  if(e){ const n=$('shNote').value.trim(); if(n!==e.note){ e.note=n; await put(e); } }
+  if(e){ const n=$('shN').value.trim(); if(n!==e.note){ e.note=n; await touch(e); } }
   current=null; $('bd').classList.remove('open'); render();
 }
 $('done').addEventListener('click', closeSheet);
 $('bd').addEventListener('click', ev => { if(ev.target===$('bd')) closeSheet(); });
-document.addEventListener('keydown', ev => { if(ev.key==='Escape' && current) closeSheet(); });
-$('relocate').addEventListener('click', () => current && locate(current));
+$('reloc').addEventListener('click', () => current && locate(current));
 $('del').addEventListener('click', async () => {
   if(!delArmed){ delArmed=true; $('del').textContent='Wirklich löschen?'; return; }
-  const id=current; dropUrl(id);
-  entries = entries.filter(x => x.id!==id);
-  await remove(id);
+  const e = entries.find(x => x.id===current); dropUrl(e.id);
+  e.deleted=true; e.photo=null; e.photoDirty = !!e.photo_path; await touch(e);
   current=null; $('bd').classList.remove('open'); render(); toast('Eintrag gelöscht.');
 });
 
-/* ---------- Foto ---------- */
-async function shrink(file){
+/* ===== Fotos ===== */
+async function shrink(f){
   try{
-    const bmp = await createImageBitmap(file, {imageOrientation:'from-image'});
-    const max=1600, f=Math.min(1, max/Math.max(bmp.width,bmp.height));
-    const c=document.createElement('canvas'); c.width=Math.round(bmp.width*f); c.height=Math.round(bmp.height*f);
-    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
-    return await new Promise(r => c.toBlob(b => r(b||file), 'image/jpeg', 0.82));
-  }catch(_){ return file; }
+    const bmp = await createImageBitmap(f, {imageOrientation:'from-image'});
+    const k = Math.min(1, 1280/Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(b => r(b||f), 'image/jpeg', .75));
+  }catch(_){ return f; }
 }
-async function setPhoto(file){
-  if(!file || !current) return;
-  const e = entries.find(x => x.id===current);
-  dropUrl(e.id); e.photo = await shrink(file); await put(e); fillSheet(); render();
+async function setPhoto(f){
+  if(!f || !current) return;
+  const e = entries.find(x => x.id===current); dropUrl(e.id);
+  e.photo = await shrink(f); e.photoDirty = true; await touch(e); fill(); render();
 }
 $('takePhoto').addEventListener('click', () => $('cam').click());
 $('pickPhoto').addEventListener('click', () => $('gal').click());
 $('cam').addEventListener('change', ev => { setPhoto(ev.target.files[0]); ev.target.value=''; });
 $('gal').addEventListener('change', ev => { setPhoto(ev.target.files[0]); ev.target.value=''; });
 $('rmPhoto').addEventListener('click', async () => {
-  const e = entries.find(x => x.id===current); dropUrl(e.id); e.photo=null; await put(e); fillSheet(); render();
+  const e = entries.find(x => x.id===current); dropUrl(e.id); e.photo=null; e.photoDirty=true; await touch(e); fill(); render();
 });
-
-/* ---------- Export / Sicherung ---------- */
-function download(blob, name){
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
-  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+const fetching = new Set();
+async function fetchPhoto(e){
+  if(!sb || !user || !e.photo_path || e.photo || fetching.has(e.id)) return;
+  fetching.add(e.id);
+  try{ const {data, error} = await sb.storage.from('photos').download(e.photo_path); if(!error && data){ e.photo = data; await put(e); } }catch(_){}
+  fetching.delete(e.id);
 }
-const stamp = () => dayKey(new Date());
+
+/* ===== Synchronisierung ===== */
+function pill(state, text){ const p=$('pill'); p.className='pill '+state; $('pillT').textContent=text; }
+function scheduleSync(){ clearTimeout(syncTimer); syncTimer = setTimeout(sync, 1500); }
+async function sync(){
+  if(!sb || !user){ pill('', 'Nur lokal'); return; }
+  if(!navigator.onLine){ pill('off', 'Offline'); return; }
+  if(syncing){ syncAgain=true; return; }
+  syncing=true; pill('busy', 'Synchronisiere …');
+  try{
+    const uid = user.id;
+    // 1) Eigene Änderungen hochladen
+    for(const e of entries.filter(x => x.dirty)){
+      if(e.photoDirty){
+        const path = uid+'/'+e.id+'.jpg';
+        if(e.photo && !e.deleted){
+          const {error} = await sb.storage.from('photos').upload(path, e.photo, {upsert:true, contentType:'image/jpeg'});
+          if(error) throw error; e.photo_path = path;
+        } else if(e.photo_path){
+          await sb.storage.from('photos').remove([e.photo_path]); e.photo_path = null;
+        }
+      }
+      const row = {id:e.id, user_id:uid, ts:e.ts, lat:e.lat, lon:e.lon, acc:e.acc, rating:e.rating, note:e.note||'', photo_path:e.photo_path, deleted:!!e.deleted, updated_at:e.updated_at};
+      const {error} = await sb.from('entries').upsert(row);
+      if(error) throw error;
+      e.dirty=false; e.photoDirty=false;
+      if(e.deleted){ entries = entries.filter(x => x.id!==e.id); await delLocal(e.id); } else await put(e);
+    }
+    // 2) Änderungen der anderen Geräte holen
+    const {data, error} = await sb.from('entries').select('*').order('ts', {ascending:false}).limit(10000);
+    if(error) throw error;
+    const seen = new Set();
+    for(const r of data){
+      seen.add(r.id);
+      const loc = entries.find(x => x.id===r.id);
+      if(loc && loc.dirty) continue;
+      if(r.deleted){ if(loc){ dropUrl(loc.id); entries = entries.filter(x => x.id!==r.id); await delLocal(r.id); } continue; }
+      if(loc && loc.updated_at===r.updated_at && loc.photo_path===r.photo_path) continue;
+      const keepPhoto = loc && loc.photo_path===r.photo_path ? loc.photo : null;
+      if(loc && !keepPhoto) dropUrl(loc.id);
+      const e = {id:r.id, ts:r.ts, lat:r.lat, lon:r.lon, acc:r.acc, rating:r.rating, note:r.note||'', photo:keepPhoto, photo_path:r.photo_path,
+                 photoDirty:false, deleted:false, updated_at:r.updated_at, dirty:false, locState:r.lat!=null?'ok':'none'};
+      if(loc) Object.assign(loc, e); else entries.push(e);
+      await put(loc || e);
+    }
+    // Einträge, die es am Server nicht mehr gibt (und lokal unverändert sind)
+    for(const e of [...entries]) if(!e.dirty && !seen.has(e.id) && await getMeta('synced:'+e.id)){ entries = entries.filter(x => x.id!==e.id); await delLocal(e.id); }
+    for(const id of seen) await setMeta('synced:'+id, 1);
+    await setMeta('lastSync', new Date().toISOString());
+    pill('ok', 'Synchron'); render();
+    // Fotos im Hintergrund nachladen
+    for(const e of live().filter(x => x.photo_path && !x.photo).slice(0, 40)){ await fetchPhoto(e); }
+    if(view==='log') renderLog();
+  }catch(err){
+    console.error(err); pill('off', 'Sync-Fehler');
+  }finally{
+    syncing=false; if(syncAgain){ syncAgain=false; scheduleSync(); }
+  }
+}
+window.addEventListener('online', () => sync());
+window.addEventListener('offline', () => user && pill('off', 'Offline'));
+document.addEventListener('visibilitychange', () => { if(document.visibilityState==='visible') sync(); });
+
+/* ===== Anmeldung ===== */
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+function errText(err){
+  const m = err?.message || String(err);
+  return /rate|limit|seconds/i.test(m) ? 'Zu viele E-Mails in kurzer Zeit – bitte später noch einmal probieren.' : /expired|invalid|revoked|not found/i.test(m) ? 'Der Code/Link ist ungültig oder abgelaufen. Bitte neu anmelden.' : 'Das hat nicht geklappt: '+m;
+}
+/* Rückkehr über den Anmelde-Link aus der E-Mail */
+async function handleLinkReturn(){
+  const h = new URLSearchParams(location.hash.slice(1));
+  if(!h.get('refresh_token') && !h.get('error')) return;
+  history.replaceState(null, '', location.pathname);
+  if(h.get('error')){ toast(h.get('error_code')==='otp_expired' ? 'Der Anmelde-Link ist abgelaufen. Bitte neu anfordern.' : 'Anmeldung fehlgeschlagen.'); return; }
+  const at = h.get('access_token'), rt = h.get('refresh_token');
+  if(isIOS && !standalone){ showXfer(at, rt); return; }
+  const {error} = await sb.auth.setSession({access_token:at, refresh_token:rt});
+  if(error) toast(errText(error)); else toast('Angemeldet – synchronisiere …');
+}
+let xferShown=false;
+function showXfer(at, rt){
+  xferShown=true;
+  $('aT').textContent = 'Fast geschafft!';
+  $('aOut').hidden = true; $('aIn').hidden = true;
+  const box = document.createElement('div');
+  box.innerHTML = '<p class="note">Du verwendest die Klo-App vom Home-Bildschirm? Dann kopiere diesen Übertragungscode, öffne die App und füge ihn unter <b>Sync einrichten → iPhone/iPad: Übertragungscode einfügen</b> ein.</p><input type="text" readonly id="xCode"><div class="acts"><button class="btn" id="xHere" type="button">Hier in Safari verwenden</button><button class="btn p g" id="xCopy" type="button">Code kopieren</button></div>';
+  $('aOut').parentNode.append(box);
+  $('xCode').value = rt;
+  $('xCopy').addEventListener('click', async () => { try{ await navigator.clipboard.writeText(rt); toast('Kopiert – jetzt in der App einfügen.'); }catch(_){ $('xCode').select(); toast('Bitte den Code markieren und kopieren.'); } });
+  $('xHere').addEventListener('click', async () => { const {error} = await sb.auth.setSession({access_token:at, refresh_token:rt}); box.remove(); closeAccount(); $('aT').textContent='Synchronisieren'; toast(error ? errText(error) : 'Angemeldet.'); });
+  $('bdA').classList.add('open');
+}
+$('aXferGo').addEventListener('click', async () => {
+  const rt = $('aXfer').value.trim(); $('aErr').textContent='';
+  if(rt.length<8){ $('aErr').textContent='Bitte den Übertragungscode einfügen.'; return; }
+  const {error} = await sb.auth.refreshSession({refresh_token:rt});
+  if(error){ $('aErr').textContent = errText(error); return; }
+  closeAccount(); toast('Angemeldet – synchronisiere …');
+});
+function openAccount(){
+  $('aErr').textContent='';
+  $('aOut').hidden = !!user; $('aIn').hidden = !user;
+  if(user){ $('aWho').textContent = user.email; getMeta('lastSync').then(t => $('aLast').textContent = t ? 'Zuletzt synchronisiert: '+new Date(t).toLocaleString('de-AT') : ''); }
+  $('bdA').classList.add('open');
+}
+const closeAccount = () => $('bdA').classList.remove('open');
+$('pill').addEventListener('click', () => { if(!sb){ toast('Synchronisierung ist noch nicht eingerichtet.'); return; } openAccount(); });
+$('aClose').addEventListener('click', closeAccount); $('aClose2').addEventListener('click', closeAccount);
+$('bdA').addEventListener('click', ev => { if(ev.target===$('bdA')) closeAccount(); });
+$('aGo').addEventListener('click', async () => {
+  const mail = $('aMail').value.trim(); $('aErr').textContent='';
+  if(!/^\S+@\S+\.\S+$/.test(mail)){ $('aErr').textContent='Bitte eine gültige E-Mail-Adresse eingeben.'; return; }
+  $('aGo').disabled = true;
+  try{
+    const {error} = await sb.auth.signInWithOtp({email:mail, options:{shouldCreateUser:true, emailRedirectTo:location.origin+location.pathname}});
+    if(error) throw error;
+    $('aErr').textContent='';
+    $('aGo').textContent='Link erneut senden';
+    toast('Link ist unterwegs – öffne die E-Mail auf diesem Gerät.');
+  }catch(err){ $('aErr').textContent = errText(err); }
+  finally{ $('aGo').disabled=false; }
+});
+$('aOutBtn').addEventListener('click', async () => {
+  if(entries.some(e => e.dirty) && !confirmOut){ confirmOut=true; $('aOutBtn').textContent='Ungesicherte Änderungen – trotzdem?'; return; }
+  await sb.auth.signOut(); closeAccount();
+  // Lokale Kopie des Kontos entfernen, damit eine andere Person sauber starten kann
+  for(const e of entries){ dropUrl(e.id); await delLocal(e.id); } entries=[];
+  await P(st('meta','readwrite').clear()); await setMeta('v1done', true);
+  confirmOut=false; $('aOutBtn').textContent='Abmelden'; pill('', 'Nur lokal'); render(); toast('Abgemeldet.');
+});
+let confirmOut = false;
+$('aSync').addEventListener('click', () => { sync(); toast('Synchronisiere …'); });
+
+/* ===== Export / Sicherung ===== */
+function download(blob, name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000); }
 $('csv').addEventListener('click', () => {
   const q = s => '"'+String(s??'').replace(/"/g,'""')+'"';
-  const rows=[['Datum','Uhrzeit','Breitengrad','Längengrad','Genauigkeit_m','Notiz','Foto'].join(';')];
-  for(const e of [...entries].reverse()){
-    const d=new Date(e.ts);
-    rows.push([d.toLocaleDateString('de-AT'), d.toLocaleTimeString('de-AT'),
-      e.lat!=null?String(e.lat).replace('.',','):'', e.lon!=null?String(e.lon).replace('.',','):'',
-      e.acc!=null?Math.round(e.acc):'', q(e.note), e.photo?'ja':'nein'].join(';'));
+  const rows = [['Datum','Uhrzeit','Sterne','Breitengrad','Längengrad','Genauigkeit_m','Notiz','Foto'].join(';')];
+  for(const e of live().sort((a,b)=>a.ts.localeCompare(b.ts))){
+    const d = new Date(e.ts);
+    rows.push([d.toLocaleDateString('de-AT'), d.toLocaleTimeString('de-AT'), e.rating??'', e.lat!=null?String(e.lat).replace('.',','):'', e.lon!=null?String(e.lon).replace('.',','):'', e.acc!=null?Math.round(e.acc):'', q(e.note), (e.photo||e.photo_path)?'ja':'nein'].join(';'));
   }
-  download(new Blob(['\ufeff'+rows.join('\r\n')], {type:'text/csv;charset=utf-8'}), 'klo-log-'+stamp()+'.csv');
+  download(new Blob(['\ufeff'+rows.join('\r\n')], {type:'text/csv;charset=utf-8'}), 'klo-log-'+dk(new Date())+'.csv');
 });
-const toDataUrl = b => new Promise(r => { const f=new FileReader(); f.onload=()=>r(f.result); f.readAsDataURL(b); });
+const toData = b => new Promise(r => { const f=new FileReader(); f.onload=()=>r(f.result); f.readAsDataURL(b); });
 $('backup').addEventListener('click', async () => {
-  const out=[];
-  for(const e of entries){ out.push({...e, photo: e.photo ? await toDataUrl(e.photo) : null}); }
-  download(new Blob([JSON.stringify({app:'klo-log', version:1, entries:out})], {type:'application/json'}), 'klo-log-sicherung-'+stamp()+'.json');
+  toast('Sicherung wird erstellt …');
+  const out = [];
+  for(const e of live()){ if(!e.photo && e.photo_path) await fetchPhoto(e); out.push({id:e.id, ts:e.ts, lat:e.lat, lon:e.lon, acc:e.acc, rating:e.rating, note:e.note, photo: e.photo ? await toData(e.photo) : null}); }
+  download(new Blob([JSON.stringify({app:'klo-log', version:2, entries:out})], {type:'application/json'}), 'klo-log-sicherung-'+dk(new Date())+'.json');
 });
 $('restoreBtn').addEventListener('click', () => $('restore').click());
 $('restore').addEventListener('change', async ev => {
   const f = ev.target.files[0]; ev.target.value=''; if(!f) return;
   try{
-    const data = JSON.parse(await f.text());
-    if(!data || !Array.isArray(data.entries)) throw 0;
-    let n=0;
+    const data = JSON.parse(await f.text()); if(!data || !Array.isArray(data.entries)) throw 0;
+    let n = 0;
     for(const r of data.entries){
-      if(typeof r.id!=='string' || typeof r.ts!=='string' || entries.some(x=>x.id===r.id)) continue;
-      const e = {id:r.id, ts:r.ts, lat:typeof r.lat==='number'?r.lat:null, lon:typeof r.lon==='number'?r.lon:null,
-                 acc:typeof r.acc==='number'?r.acc:null, note:String(r.note||''), locState:r.lat!=null?'ok':'none', photo:null};
-      if(typeof r.photo==='string' && r.photo.startsWith('data:image/')) e.photo = await (await fetch(r.photo)).blob();
+      if(typeof r.ts!=='string') continue;
+      const id = typeof r.id==='string' && /^[0-9a-f-]{36}$/i.test(r.id) ? r.id : uuid();
+      if(entries.some(x => x.id===id) || entries.some(x => x.ts===r.ts)) continue;
+      const e = {id, ts:r.ts, lat:typeof r.lat==='number'?r.lat:null, lon:typeof r.lon==='number'?r.lon:null, acc:typeof r.acc==='number'?r.acc:null,
+        rating: [1,2,3,4,5].includes(r.rating)?r.rating:null, note:String(r.note||''), photo:null, photo_path:null, photoDirty:false, deleted:false,
+        updated_at:new Date().toISOString(), dirty:true, locState:typeof r.lat==='number'?'ok':'none'};
+      if(typeof r.photo==='string' && r.photo.startsWith('data:image/')){ e.photo = await (await fetch(r.photo)).blob(); e.photoDirty = true; }
       await put(e); entries.push(e); n++;
     }
-    render(); toast(n+' Einträge eingespielt.');
+    render(); toast(n+' Einträge eingespielt.'); scheduleSync();
   }catch(_){ toast('Diese Datei ist keine gültige Sicherung.'); }
 });
 
-/* ---------- Start ---------- */
+/* ===== Start ===== */
 (async () => {
   try{
     db = await openDb();
-    entries = await getAll();
+    await migrateV1();
+    entries = await P(st('entries','readonly').getAll());
     for(const e of entries) if(e.locState==='pending' && e.lat==null){ e.locState='failed'; await put(e); }
     render();
     if(navigator.storage && navigator.storage.persist) navigator.storage.persist();
-  }catch(err){
-    toast('Speicher nicht verfügbar – Einträge können nicht gesichert werden.');
-  }
+  }catch(_){ toast('Speicher nicht verfügbar – Einträge können nicht gesichert werden.'); }
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if(window.supabase && SB_URL.startsWith('https://')){
+    sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:false, flowType:'implicit'}});
+    await handleLinkReturn();
+    const {data} = await sb.auth.getSession(); user = data.session?.user || null;
+    sb.auth.onAuthStateChange((_ev, s) => { const was = user?.id; user = s?.user || null; if(user && user.id!==was) sync(); if(!user) pill('', 'Nur lokal'); });
+    if(user) sync(); else { pill('', 'Sync einrichten'); if(!xferShown && !(await getMeta('askedLogin'))){ await setMeta('askedLogin', true); openAccount(); } }
+  }
 })();
 }
 </script>
