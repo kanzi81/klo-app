@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4e89">
+<title>Klo-Logbuch</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f4f6f9; --card:#ffffff; --ink:#132235; --muted:#5d6b7c; --line:#dde3ea;
+  --brand:#1d4e89; --brand-ink:#ffffff; --accent:#e8743b; --danger:#c0392b;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0d1621; --card:#16212e; --ink:#e8eef5; --muted:#93a3b5; --line:#263445;
+         --brand:#2f6db3; --accent:#f08a52; --danger:#e3685a; }
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:calc(24px + env(safe-area-inset-bottom));overflow-x:clip}
+header{background:var(--brand);color:var(--brand-ink);padding:calc(18px + env(safe-area-inset-top)) 18px 70px}
+header h1{margin:0;font-size:22px;font-weight:650;letter-spacing:.2px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.stat{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;opacity:.85}
+main{max-width:640px;margin:-52px auto 0;padding:0 14px}
+.go{display:block;width:100%;border:0;border-radius:18px;background:var(--card);color:var(--ink);
+  padding:22px 18px;box-shadow:0 6px 24px rgba(10,30,60,.14);font:inherit;text-align:left;cursor:pointer}
+.go .big{display:flex;align-items:center;gap:14px;font-size:21px;font-weight:650}
+.go .dot{flex:none;width:54px;height:54px;border-radius:50%;background:var(--accent);display:grid;place-items:center}
+.go small{display:block;color:var(--muted);font-size:14px;margin-top:6px;margin-left:68px}
+.go:active{transform:scale(.99)}
+h2{font-size:15px;color:var(--muted);font-weight:600;margin:26px 4px 8px}
+.list{background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.item{display:flex;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer;width:100%;
+  background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;font:inherit;text-align:left}
+.item:first-child{border-top:0}
+.time{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;width:58px}
+.meta{flex:1;font-size:14px;color:var(--muted);overflow:hidden}
+.meta .note{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb{flex:none;width:46px;height:46px;border-radius:8px;object-fit:cover;background:var(--line)}
+.empty{padding:30px 18px;text-align:center;color:var(--muted)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 14px;
+  font:inherit;font-size:15px;cursor:pointer;min-height:44px}
+.btn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+.btn.danger{color:var(--danger)}
+.btn:focus-visible,.go:focus-visible,.item:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hint{font-size:13px;color:var(--muted);margin:14px 4px 0}
+/* Sheet */
+.backdrop{position:fixed;inset:0;background:rgba(5,15,30,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.backdrop.open{display:flex}
+.sheet{background:var(--card);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));
+  max-height:92vh;overflow:auto;animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+.sheet h3{margin:0 0 2px;font-size:20px}
+.row{margin-top:14px}
+.label{font-size:13px;color:var(--muted);margin-bottom:4px}
+.loc{font-variant-numeric:tabular-nums}
+.loc a{color:var(--brand)}
+textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);
+  background:var(--bg);color:var(--ink);min-height:70px;resize:vertical}
+.photo{width:100%;max-height:300px;object-fit:contain;border-radius:12px;background:var(--bg);display:block}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.actions .grow{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#132235;color:#fff;
+  padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw}
+.toast.show{opacity:1}
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Klo-Logbuch</h1>
+  <div class="stats">
+    <div class="stat"><b id="sToday">0</b><span>heute</span></div>
+    <div class="stat"><b id="sWeek">0</b><span>diese Woche</span></div>
+    <div class="stat"><b id="sAvg">0</b><span>Ø pro Tag</span></div>
+  </div>
+</header>
+
+<main>
+  <button class="go" id="go">
+    <span class="big"><span class="dot" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </span>Klo-Gang eintragen</span>
+    <small>Zeit wird sofort gespeichert, Standort kommt automatisch dazu</small>
+  </button>
+
+  <div id="days"></div>
+
+  <div class="tools">
+    <button class="btn" id="csv">Als CSV exportieren</button>
+    <button class="btn" id="backup">Sicherung (mit Fotos)</button>
+    <button class="btn" id="restoreBtn">Sicherung einspielen</button>
+    <input type="file" id="restore" accept="application/json,.json">
+  </div>
+  <p class="hint">Alle Daten bleiben nur auf diesem Handy gespeichert. Mach ab und zu eine Sicherung.</p>
+</main>
+
+<div class="backdrop" id="bd">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+    <h3 id="shTitle">Eintrag</h3>
+    <div class="label" id="shTime"></div>
+
+    <div class="row">
+      <div class="label">Standort</div>
+      <div class="loc" id="shLoc"></div>
+    </div>
+
+    <div class="row">
+      <div class="label">Foto (optional)</div>
+      <img class="photo" id="shPhoto" alt="Foto zum Eintrag" hidden>
+      <div class="actions" style="margin-top:8px">
+        <button class="btn" id="takePhoto">Foto aufnehmen</button>
+        <button class="btn" id="pickPhoto">Aus Galerie</button>
+        <button class="btn danger" id="rmPhoto" hidden>Foto entfernen</button>
+      </div>
+      <input type="file" id="cam" accept="image/*" capture="environment">
+      <input type="file" id="gal" accept="image/*">
+    </div>
+
+    <div class="row">
+      <div class="label">Notiz (optional)</div>
+      <textarea id="shNote" placeholder="z. B. Raststätte, Büro, …"></textarea>
+    </div>
+
+    <div class="actions">
+      <button class="btn danger" id="del">Löschen</button>
+      <button class="btn" id="relocate">Standort neu</button>
+      <button class="btn primary grow" id="done">Fertig</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const DB_NAME = 'kloapp', STORE = 'eintraege';
+let db, entries = [], current = null, delArmed = false;
+
+/* ---------- IndexedDB ---------- */
+function openDb(){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE, {keyPath:'id'});
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function store(mode){ return db.transaction(STORE, mode).objectStore(STORE); }
+function req(r){ return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+const getAll = () => req(store('readonly').getAll());
+const put = e => req(store('readwrite').put(e));
+const remove = id => req(store('readwrite').delete(id));
+
+/* ---------- Hilfen ---------- */
+const fmtTime = d => d.toLocaleTimeString('de-AT', {hour:'2-digit', minute:'2-digit'});
+const fmtDay = d => d.toLocaleDateString('de-AT', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+const dayKey = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),2600); }
+const urls = new Map();
+function photoUrl(e){
+  if(!e.photo) return null;
+  if(!urls.has(e.id)) urls.set(e.id, URL.createObjectURL(e.photo));
+  return urls.get(e.id);
+}
+function dropUrl(id){ if(urls.has(id)){ URL.revokeObjectURL(urls.get(id)); urls.delete(id); } }
+
+/* ---------- Statistik ---------- */
+function renderStats(){
+  const now = new Date();
+  const today = dayKey(now);
+  const monday = new Date(now); monday.setHours(0,0,0,0); monday.setDate(monday.getDate() - ((monday.getDay()+6)%7));
+  const weekAgo = new Date(now); weekAgo.setHours(0,0,0,0); weekAgo.setDate(weekAgo.getDate()-6);
+  let t=0, w=0, s=0;
+  for(const e of entries){
+    const d = new Date(e.ts);
+    if(dayKey(d)===today) t++;
+    if(d>=monday) w++;
+    if(d>=weekAgo) s++;
+  }
+  $('sToday').textContent = t;
+  $('sWeek').textContent = w;
+  $('sAvg').textContent = (s/7).toLocaleString('de-AT',{maximumFractionDigits:1});
+}
+
+/* ---------- Liste ---------- */
+function render(){
+  entries.sort((a,b) => b.ts.localeCompare(a.ts));
+  renderStats();
+  const box = $('days');
+  box.replaceChildren();
+  if(!entries.length){
+    const h=document.createElement('h2'); h.textContent='Einträge'; box.append(h);
+    const l=document.createElement('div'); l.className='list';
+    const p=document.createElement('div'); p.className='empty'; p.textContent='Noch keine Einträge. Tipp oben auf „Klo-Gang eintragen“.';
+    l.append(p); box.append(l); return;
+  }
+  let lastKey=null, list=null;
+  for(const e of entries){
+    const d = new Date(e.ts), k = dayKey(d);
+    if(k!==lastKey){
+      lastKey=k;
+      const n = entries.filter(x => dayKey(new Date(x.ts))===k).length;
+      const h=document.createElement('h2'); h.textContent = fmtDay(d)+' · '+n+'×'; box.append(h);
+      list=document.createElement('div'); list.className='list'; box.append(list);
+    }
+    const it=document.createElement('button'); it.className='item'; it.type='button';
+    const tm=document.createElement('div'); tm.className='time'; tm.textContent=fmtTime(d);
+    const meta=document.createElement('div'); meta.className='meta';
+    const l1=document.createElement('div');
+    l1.textContent = e.lat!=null ? e.lat.toFixed(5)+', '+e.lon.toFixed(5)+' (±'+Math.round(e.acc)+' m)'
+                   : (e.locState==='pending' ? 'Standort wird ermittelt …' : 'kein Standort');
+    meta.append(l1);
+    if(e.note){ const l2=document.createElement('div'); l2.className='note'; l2.textContent=e.note; meta.append(l2); }
+    it.append(tm, meta);
+    const u = photoUrl(e);
+    if(u){ const img=document.createElement('img'); img.className='thumb'; img.src=u; img.alt=''; it.append(img); }
+    it.addEventListener('click', () => openSheet(e.id));
+    list.append(it);
+  }
+}
+
+/* ---------- Standort ---------- */
+function locate(id){
+  const e = entries.find(x => x.id===id); if(!e) return;
+  if(!('geolocation' in navigator)){ e.locState='none'; put(e); render(); return; }
+  e.locState='pending'; put(e); render(); if(current===id) fillSheet();
+  navigator.geolocation.getCurrentPosition(async p => {
+    const x = entries.find(y => y.id===id); if(!x) return;
+    x.lat=p.coords.latitude; x.lon=p.coords.longitude; x.acc=p.coords.accuracy; x.locState='ok';
+    await put(x); render(); if(current===id) fillSheet();
+  }, async err => {
+    const x = entries.find(y => y.id===id); if(!x) return;
+    x.locState = err.code===1 ? 'denied' : 'failed';
+    await put(x); render(); if(current===id) fillSheet();
+    toast(err.code===1 ? 'Standort-Zugriff wurde nicht erlaubt.' : 'Standort konnte nicht ermittelt werden.');
+  }, {enableHighAccuracy:true, timeout:20000, maximumAge:0});
+}
+
+/* ---------- Neuer Eintrag ---------- */
+$('go').addEventListener('click', async () => {
+  const e = {id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), ts: new Date().toISOString(),
+             lat:null, lon:null, acc:null, note:'', photo:null, locState:'pending'};
+  entries.push(e);
+  await put(e);
+  render();
+  openSheet(e.id);
+  locate(e.id);
+  if(navigator.vibrate) navigator.vibrate(30);
+});
+
+/* ---------- Detail-Blatt ---------- */
+function fillSheet(){
+  const e = entries.find(x => x.id===current); if(!e) return;
+  const d = new Date(e.ts);
+  $('shTitle').textContent = 'Eintrag um '+fmtTime(d);
+  $('shTime').textContent = fmtDay(d);
+  const loc = $('shLoc'); loc.replaceChildren();
+  if(e.lat!=null){
+    const a=document.createElement('a');
+    a.href='https://www.openstreetmap.org/?mlat='+e.lat+'&mlon='+e.lon+'#map=18/'+e.lat+'/'+e.lon;
+    a.target='_blank'; a.rel='noopener';
+    a.textContent=e.lat.toFixed(5)+', '+e.lon.toFixed(5);
+    loc.append(a, document.createTextNode(' · Genauigkeit ±'+Math.round(e.acc)+' m'));
+  } else {
+    loc.textContent = {pending:'wird ermittelt …', denied:'nicht erlaubt (Berechtigung in den Browser-Einstellungen prüfen)',
+                       failed:'konnte nicht ermittelt werden', none:'nicht verfügbar'}[e.locState] || 'kein Standort';
+  }
+  const u = photoUrl(e), img = $('shPhoto');
+  if(u){ img.src=u; img.hidden=false; $('rmPhoto').hidden=false; } else { img.removeAttribute('src'); img.hidden=true; $('rmPhoto').hidden=true; }
+}
+function openSheet(id){
+  current=id; delArmed=false; $('del').textContent='Löschen';
+  const e = entries.find(x => x.id===id);
+  $('shNote').value = e.note || '';
+  fillSheet();
+  $('bd').classList.add('open');
+}
+async function closeSheet(){
+  const e = entries.find(x => x.id===current);
+  if(e){ const n=$('shNote').value.trim(); if(n!==e.note){ e.note=n; await put(e); } }
+  current=null; $('bd').classList.remove('open'); render();
+}
+$('done').addEventListener('click', closeSheet);
+$('bd').addEventListener('click', ev => { if(ev.target===$('bd')) closeSheet(); });
+document.addEventListener('keydown', ev => { if(ev.key==='Escape' && current) closeSheet(); });
+$('relocate').addEventListener('click', () => current && locate(current));
+$('del').addEventListener('click', async () => {
+  if(!delArmed){ delArmed=true; $('del').textContent='Wirklich löschen?'; return; }
+  const id=current; dropUrl(id);
+  entries = entries.filter(x => x.id!==id);
+  await remove(id);
+  current=null; $('bd').classList.remove('open'); render(); toast('Eintrag gelöscht.');
+});
+
+/* ---------- Foto ---------- */
+async function shrink(file){
+  try{
+    const bmp = await createImageBitmap(file, {imageOrientation:'from-image'});
+    const max=1600, f=Math.min(1, max/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas'); c.width=Math.round(bmp.width*f); c.height=Math.round(bmp.height*f);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise(r => c.toBlob(b => r(b||file), 'image/jpeg', 0.82));
+  }catch(_){ return file; }
+}
+async function setPhoto(file){
+  if(!file || !current) return;
+  const e = entries.find(x => x.id===current);
+  dropUrl(e.id); e.photo = await shrink(file); await put(e); fillSheet(); render();
+}
+$('takePhoto').addEventListener('click', () => $('cam').click());
+$('pickPhoto').addEventListener('click', () => $('gal').click());
+$('cam').addEventListener('change', ev => { setPhoto(ev.target.files[0]); ev.target.value=''; });
+$('gal').addEventListener('change', ev => { setPhoto(ev.target.files[0]); ev.target.value=''; });
+$('rmPhoto').addEventListener('click', async () => {
+  const e = entries.find(x => x.id===current); dropUrl(e.id); e.photo=null; await put(e); fillSheet(); render();
+});
+
+/* ---------- Export / Sicherung ---------- */
+function download(blob, name){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+const stamp = () => dayKey(new Date());
+$('csv').addEventListener('click', () => {
+  const q = s => '"'+String(s??'').replace(/"/g,'""')+'"';
+  const rows=[['Datum','Uhrzeit','Breitengrad','Längengrad','Genauigkeit_m','Notiz','Foto'].join(';')];
+  for(const e of [...entries].reverse()){
+    const d=new Date(e.ts);
+    rows.push([d.toLocaleDateString('de-AT'), d.toLocaleTimeString('de-AT'),
+      e.lat!=null?String(e.lat).replace('.',','):'', e.lon!=null?String(e.lon).replace('.',','):'',
+      e.acc!=null?Math.round(e.acc):'', q(e.note), e.photo?'ja':'nein'].join(';'));
+  }
+  download(new Blob(['\ufeff'+rows.join('\r\n')], {type:'text/csv;charset=utf-8'}), 'klo-log-'+stamp()+'.csv');
+});
+const toDataUrl = b => new Promise(r => { const f=new FileReader(); f.onload=()=>r(f.result); f.readAsDataURL(b); });
+$('backup').addEventListener('click', async () => {
+  const out=[];
+  for(const e of entries){ out.push({...e, photo: e.photo ? await toDataUrl(e.photo) : null}); }
+  download(new Blob([JSON.stringify({app:'klo-log', version:1, entries:out})], {type:'application/json'}), 'klo-log-sicherung-'+stamp()+'.json');
+});
+$('restoreBtn').addEventListener('click', () => $('restore').click());
+$('restore').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; ev.target.value=''; if(!f) return;
+  try{
+    const data = JSON.parse(await f.text());
+    if(!data || !Array.isArray(data.entries)) throw 0;
+    let n=0;
+    for(const r of data.entries){
+      if(typeof r.id!=='string' || typeof r.ts!=='string' || entries.some(x=>x.id===r.id)) continue;
+      const e = {id:r.id, ts:r.ts, lat:typeof r.lat==='number'?r.lat:null, lon:typeof r.lon==='number'?r.lon:null,
+                 acc:typeof r.acc==='number'?r.acc:null, note:String(r.note||''), locState:r.lat!=null?'ok':'none', photo:null};
+      if(typeof r.photo==='string' && r.photo.startsWith('data:image/')) e.photo = await (await fetch(r.photo)).blob();
+      await put(e); entries.push(e); n++;
+    }
+    render(); toast(n+' Einträge eingespielt.');
+  }catch(_){ toast('Diese Datei ist keine gültige Sicherung.'); }
+});
+
+/* ---------- Start ---------- */
+(async () => {
+  try{
+    db = await openDb();
+    entries = await getAll();
+    for(const e of entries) if(e.locState==='pending' && e.lat==null){ e.locState='failed'; await put(e); }
+    render();
+    if(navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  }catch(err){
+    toast('Speicher nicht verfügbar – Einträge können nicht gesichert werden.');
+  }
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+}
+</script>
+</body>
+</html>
