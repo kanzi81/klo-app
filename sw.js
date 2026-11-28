@@ -1,4 +1,4 @@
-const CACHE = 'klo-log-v2';
+const CACHE = 'klo-log-v3';
 const LIBS = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js',
   'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
